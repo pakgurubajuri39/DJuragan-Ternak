@@ -1,0 +1,2 @@
+# DJuragan-Ternak
+DJuragan Ternak
