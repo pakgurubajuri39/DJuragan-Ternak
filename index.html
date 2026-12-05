@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#120f0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DJuragan Ternak">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+<title>DJuragan Ternak Simulator</title>
+<style>
+html,body,#canvas{margin:0;padding:0;border:0}
+body{color:#fff0c9;background:#120f0c;overflow:hidden;touch-action:none;font-family:'Noto Sans','Droid Sans',Arial,sans-serif}
+#canvas{display:block}#canvas:focus{outline:none}
+#boot{position:fixed;inset:0;z-index:10;background:radial-gradient(ellipse at 50% 35%,#2b2118 0%,#120f0c 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;transition:opacity .35s}
+#boot.hide{opacity:0;pointer-events:none}
+#boot h1{margin:0 0 4px;font-size:clamp(26px,6vw,46px);letter-spacing:2px;color:#ffc443;text-shadow:0 3px 0 #3a1a05}
+#boot .sub{margin:0 0 26px;color:#e8b060;font-size:clamp(13px,2.6vw,18px)}
+#bar{width:min(480px,84vw);height:14px;border-radius:9px;background:#3a2c1e;overflow:hidden;border:1px solid #6b4a2b}
+#fill{height:100%;width:0;background:linear-gradient(90deg,#ffb23a,#ffe066);transition:width .2s}
+#fill.ind{width:35%;animation:ind 1.1s ease-in-out infinite alternate}
+@keyframes ind{from{margin-left:0}to{margin-left:65%}}
+#stage{margin-top:16px;font-size:clamp(15px,3vw,20px);min-height:1.4em}
+#hint{margin-top:10px;max-width:min(560px,88vw);font-size:clamp(12px,2.4vw,15px);color:#c9b48a;min-height:2.6em;line-height:1.4}
+#err{margin-top:12px;max-width:min(620px,90vw);font-size:14px;color:#ffb4a8;background:#4a2320;border:1px solid #9b3943;border-radius:10px;padding:12px 14px;display:none;line-height:1.4;word-break:break-word;text-align:left}
+#swmsg{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:20;background:#1d3a22;color:#d9ffd0;border:1px solid #4f9a56;border-radius:12px;padding:10px 18px;font-size:14px;display:none;max-width:90vw;text-align:center;cursor:default}
+#swmsg.upd{background:#4a3410;color:#ffe9b0;border-color:#c99a3a;cursor:pointer}
+#reload{margin-top:16px;display:none;font-size:18px;padding:12px 30px;border-radius:14px;border:0;background:#ffc443;color:#3b2410;font-weight:bold;cursor:pointer}
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+<canvas id="canvas">Browser kamu tidak mendukung canvas.</canvas>
+<noscript>Game ini membutuhkan JavaScript.</noscript>
+<div id="swmsg"></div>
+<div id="boot">
+  <h1>DJURAGAN TERNAK SIMULATOR</h1>
+  <div class="sub">Dari Kandang Kecil Menuju Peternakan Modern &middot; by Pak GuruAI Studio</div>
+  <div id="bar"><div id="fill" class="ind"></div></div>
+  <div id="stage">Menyiapkan...</div>
+  <div id="hint"></div>
+  <div id="err"></div>
+  <button id="reload" onclick="location.reload()">Muat Ulang</button>
+</div>
+<script>
+// Offline: simpan seluruh game di perangkat (service worker) dan minta penyimpanan permanen untuk progres.
+(function () {
+  const msg = document.getElementById('swmsg');
+  function note(t, upd, ms) {
+    msg.textContent = t; msg.className = upd ? 'upd' : ''; msg.style.display = 'block';
+    if (ms) setTimeout(function () { msg.style.display = 'none'; }, ms);
+  }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  let hadCtl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('message', function (e) {
+    if (e.data && e.data.t === 'offline-ready' && !hadCtl) note('Siap dimainkan tanpa internet \u2713', false, 6000);
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (hadCtl) { note('Versi baru tersedia. Ketuk di sini untuk memuat ulang.', true, 0); msg.onclick = function () { location.reload(); }; }
+    hadCtl = true;
+  });
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('Service worker gagal:', e); });
+  });
+})();
+</script>
+<script src="index.js"></script>
+<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":290544,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
+const GODOT_THREADS_ENABLED = false;
+// index.wasm (35 MB) dikirim sebagai index.wasm.gz (+-9 MB) supaya muat di batas upload 25 MB GitHub
+// dan lebih cepat diunduh. Di sini dibuka kembali sebelum diberikan ke mesin Godot.
+(function () {
+  const realFetch = window.fetch.bind(window);
+  const wasmSize = (GODOT_CONFIG.fileSizes || {})['index.wasm'] || 0;
+  window.__sundaDl = null;
+  window.fetch = function (input, init) {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (!/(^|\/)index\.wasm(\?.*)?$/.test(url)) return realFetch(input, init);
+    const gzUrl = url.replace(/index\.wasm/, 'index.wasm.gz');
+    return realFetch(gzUrl, init).then(function (r) {
+      if (!r.ok) throw new Error("Failed loading file 'index.wasm.gz' (HTTP " + r.status + ')');
+      const total = parseInt(r.headers.get('content-length') || '0', 10);
+      const reader = r.body.getReader(); const chunks = []; let got = 0;
+      return (function pump() {
+        return reader.read().then(function (x) {
+          if (x.done) return;
+          chunks.push(x.value); got += x.value.length;
+          if (window.__sundaDl) window.__sundaDl(got, total);
+          return pump();
+        });
+      })().then(function () {
+        const blob = new Blob(chunks);
+        return blob.slice(0, 2).arrayBuffer().then(function (h) {
+          const b = new Uint8Array(h);
+          const hdr = { 'Content-Type': 'application/wasm' };
+          if (b[0] === 0x1f && b[1] === 0x8b) {
+            if (typeof DecompressionStream === 'undefined') throw new Error('Browser terlalu lama (tidak mendukung DecompressionStream). Perbarui Chrome/Edge/Firefox/Safari.');
+            return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip')), { status: 200, headers: hdr });
+          }
+          return new Response(blob, { status: 200, headers: hdr });   // server sudah mengurai gzip sendiri
+        });
+      });
+    });
+  };
+})();
+// Deteksi GPU lemah (Intel terintegrasi, HP, CPU sedikit): game otomatis memakai mode ringan.
+(function () {
+  let weak = false, gpu = '';
+  try {
+    const g = document.createElement('canvas').getContext('webgl2');
+    if (g) {
+      const e = g.getExtension('WEBGL_debug_renderer_info');
+      gpu = e ? String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)) : '';
+      weak = /Intel|SwiftShader|llvmpipe|Mali|Adreno|PowerVR|Basic Render|Software/i.test(gpu);
+      const l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext();
+    }
+  } catch (e) {}
+  const cores = navigator.hardwareConcurrency || 8, mem = navigator.deviceMemory || 8;
+  window.SUNDA_GPU = gpu;
+  window.SUNDA_LITE = weak || cores <= 4 || mem <= 4 || /Android|iPhone|iPad/i.test(navigator.userAgent);
+})();
+const engine = new Engine(GODOT_CONFIG);
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const boot = $('boot'), fill = $('fill'), stageEl = $('stage'), hintEl = $('hint'), errEl = $('err'), reloadBtn = $('reload');
+  let t0 = Date.now(), stageAt = Date.now(), ready = false, failed = false;
+  const fileTotal = Object.values(GODOT_CONFIG.fileSizes || {}).reduce((a, b) => a + b, 0);
+
+  function stage(msg) { if (failed) return; stageEl.textContent = msg; stageAt = Date.now(); hintEl.textContent = ''; }
+  function showBoot() { ready = false; boot.classList.remove('hide'); }
+  function showError(msg, tips) {
+    failed = true; boot.classList.remove('hide');
+    fill.className = ''; fill.style.width = '0';
+    stageEl.textContent = 'Game gagal dimuat';
+    errEl.style.display = 'block'; errEl.textContent = msg;
+    if (!tips && /Failed loading file/i.test(msg)) tips = 'File game tidak ditemukan di server (404). Pastikan SEMUA file ikut terunggah ke repository: index.html, index.js, index.wasm.gz, index.pck, index.png, index.audio.worklet.js, index.icon.png. Lalu tekan Ctrl+F5.';
+    hintEl.textContent = tips || 'Coba: muat ulang halaman, gunakan Chrome/Edge/Firefox terbaru, tutup tab lain, dan pastikan akselerasi hardware/WebGL aktif.';
+    reloadBtn.style.display = 'inline-block';
+  }
+  window.sundaStage = function (msg) { showBoot(); fill.className = 'ind'; fill.style.width = ''; stage(msg); };
+  window.sundaReady = function () {
+    ready = true; failed = false; boot.classList.add('hide');
+    const c = $('canvas'); if (c) c.focus();
+  };
+
+  // pengawas: beri tahu pemain bila pemuatan lama (perangkat lambat), jangan biarkan layar bisu
+  setInterval(function () {
+    if (ready || failed) return;
+    const s = Math.round((Date.now() - stageAt) / 1000);
+    if (s >= 150) { hintEl.textContent = 'Sudah ' + s + ' detik di tahap ini. Jika tidak berubah, muat ulang atau coba browser/perangkat lain.'; reloadBtn.style.display = 'inline-block'; }
+    else if (s >= 25) { hintEl.textContent = 'Masih memuat (' + s + ' dtk). Ini normal di HP/laptop yang lambat, terutama pertama kali. Jangan tutup halaman.'; }
+  }, 1000);
+
+  $('canvas').addEventListener('webglcontextlost', function (e) {
+    e.preventDefault();
+    showError('Tampilan grafis terputus (WebGL context lost): GPU atau memori grafis kewalahan.' + (window.SUNDA_GPU ? ' GPU: ' + window.SUNDA_GPU : ''),
+      'Muat ulang halaman. Jika sering terjadi, tambahkan ?lite di akhir alamat (mode ringan), tutup tab lain, dan pastikan akselerasi hardware aktif.');
+  });
+  window.addEventListener('error', function (e) { if (!ready) showError('Galat: ' + (e.message || e.error || 'tidak diketahui')); });
+  window.addEventListener('unhandledrejection', function (e) { if (!ready) showError('Galat: ' + (e.reason && e.reason.message ? e.reason.message : e.reason)); });
+
+  if (location.protocol === 'file:') {
+    showError('Halaman dibuka langsung dari file (file://). Browser memblokir ini.', 'Jalankan lewat web server atau GitHub Pages (https://...github.io/...), jangan klik dua kali index.html.');
+    return;
+  }
+  const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+  let gl2 = false;
+  try { gl2 = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+  if (!gl2) { showError('WebGL 2 tidak tersedia di browser ini.', 'Aktifkan akselerasi hardware di pengaturan browser, atau pakai Chrome/Edge/Firefox/Safari terbaru.'); return; }
+  if (missing.length) { showError('Fitur yang dibutuhkan tidak ada: ' + missing.join(', ')); return; }
+
+  window.__sundaDl = function (cur, tot) {
+    if (ready || failed) return;
+    const total = tot > 0 ? tot : 9500000;
+    const pct = Math.min(99, Math.round(cur * 100 / total));
+    fill.className = ''; fill.style.width = pct + '%';
+    stageEl.textContent = 'Mengunduh game... ' + (cur / 1048576).toFixed(1) + ' MB (' + pct + '%)';
+    stageAt = Date.now();
+  };
+  stage('Mengunduh game...');
+  engine.startGame({
+    onProgress: function (cur, tot) {
+      if (ready || failed) return;
+      const total = tot > 0 ? tot : fileTotal;
+      const mb = (cur / 1048576).toFixed(1);
+      if (total > 0 && cur > 0) {
+        const pct = Math.min(100, Math.round(cur * 100 / total));
+        fill.className = ''; fill.style.width = pct + '%';
+        stageEl.textContent = 'Mengunduh game... ' + mb + ' / ' + (total / 1048576).toFixed(0) + ' MB (' + pct + '%)';
+        stageAt = Date.now();
+      } else if (cur > 0) { stageEl.textContent = 'Mengunduh game... ' + mb + ' MB'; stageAt = Date.now(); }
+    },
+    onPrintError: function () {
+      const line = Array.prototype.slice.call(arguments).join(' ');
+      console.error(line);
+      if (!ready && /abort|out of memory|unreachable|memory access|RuntimeError/i.test(line)) showError(line.slice(0, 400));
+    }
+  }).then(function () {
+    if (!ready && !failed) { fill.className = 'ind'; fill.style.width = ''; stage('Menyiapkan layar judul...'); }
+  }, function (err) {
+    console.error(err);
+    showError(err && err.message ? err.message : String(err));
+  });
+})();
+</script>
+</body>
+</html>
+
